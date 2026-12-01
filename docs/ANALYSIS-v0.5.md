@@ -68,3 +68,20 @@ riskant, **niedrig** = Schönheitsfehler.
 - Aktivitäten wechseln
 - Eine Bedienoberfläche im Terminal
 - Mehrsprachigkeit
+
+## Umsetzung in v1.0.0
+
+| ID | Status |
+|---|---|
+| F1 | `doctor`, `list`/TUI warnen je Geste. Die eingebaute Geste bleibt aktiv (KWin bietet keinen Schalter, siehe offene Frage 3 in `ROADMAP.md`). |
+| F2 | Lader `main.qml` + `build-<BuildId>/`. Gilt ab v1, beim Umstieg von v0.5 einmal neu anmelden (das Skript sagt es). |
+| F3 | `--help`, `help KEY`, `help BEFEHL`, `?` in der TUI |
+| F4 | Prüfung der Programme, Warnung ohne Wayland, `doctor` |
+| F5 | `uninstall --purge` |
+| F6 | Zeitlimit einstellbar (`Timeout`, 5–120 s). Es misst die Zeit ohne Ereignisse. |
+| F7 | `Controller.removeAt` hält die Auswahl auf demselben Fenster |
+| F8 | Abbruch als root |
+| F9 | Prüfung über das Register |
+| F10 | `Authors: Enkiedu Development` |
+| F11 | `Text.PlainText` |
+| F12 | erledigt mit F2 |

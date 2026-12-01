@@ -18,6 +18,8 @@ Projekt: Touchpad-Wischgesten für KDE Plasma 6 (KWin-Skript), Entwickler **Enki
 - Neue Einstellung, View, Quelle oder Geste = Registereintrag + Komponente + DE/EN-Texte. Sonst nichts.
 - Standardwerte müssen das Verhalten von v0.5 reproduzieren.
 - Sicherheitsregeln aus `docs/SECURITY.md` sind verbindlich (u. a. `Text.PlainText`, kein `eval`).
-- Vor jedem Commit: `bash -n` und `shellcheck -x` ohne Befund. Changelog unter `[Unreleased]` ergänzen.
+- Vor jedem Commit: `bash -n` und `shellcheck -x` ohne Befund, dazu `tests/cli_test.sh` und
+  `tests/qml/run.sh` grün (als normaler Benutzer, siehe `tests/README.md`). Changelog unter
+  `[Unreleased]` ergänzen.
 - Versionen: SemVer. `VERSION`, `APP_VERSION` und `metadata.json` synchron halten.
 - Unklare Anforderungen beim Auftraggeber erfragen, nicht raten (offene Fragen in `docs/ROADMAP.md`).

@@ -1,5 +1,7 @@
 # CLI und TUI (Spezifikation v1)
 
+Stand: umgesetzt in v1.0.0. Die TUI kommt ohne Zusatzprogramme aus und braucht nur Bash 5.
+
 ## Befehle
 
 ```text
@@ -72,7 +74,9 @@ Reines Bash: `tput` bzw. ANSI-Sequenzen, `read -rsn1` mit Auswertung der Escape-
 | Taste | Liste/Menü | Wert-Zeile |
 |---|---|---|
 | ↑ ↓ | Auswahl bewegen | Auswahl bewegen |
-| ⏎ / → | Untermenü öffnen | bool umschalten, enum weiter, Zahl `e`-Eingabe |
+| ⏎ / → | Untermenü öffnen | ⏎: bool umschalten, enum weiter, Zahl/Farbe direkt eingeben |
+| Leertaste | Geste an/aus | wie ⏎ |
+| Entf / `d` | Geste löschen (mit Rückfrage) | – |
 | ← → | – | Wert −/+ einen Schritt |
 | Bild↑ Bild↓ | Seite | Wert −/+ zehn Schritte |
 | `?` | Hilfe zum Eintrag | Langtext der Einstellung |

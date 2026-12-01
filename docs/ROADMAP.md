@@ -1,8 +1,14 @@
 # Roadmap, Arbeitspakete, Tests
 
-## Arbeitspakete v1.0 (empfohlene Reihenfolge)
+## Stand v1.0.0
 
-Jedes Paket ist ein eigener Commit mit Changelog-Zeile unter `[Unreleased]`.
+Alle Pakete 1–10 sind umgesetzt. Automatisch geprüft (`tests/`): CLI (26 Fälle),
+QML offscreen gegen Mocks (17 Fälle, Screenshots in `docs/img/`), TUI im Pseudo-Terminal.
+**Noch nicht geprüft ist echte Hardware.** Die manuelle Testliste unten ist der nächste
+Schritt. Zuerst: Wird das Overlay angezeigt? Greift ein Update ohne Neuanmelden (F2)?
+Liefert `DBusCall` die Namen der Aktivitäten?
+
+## Arbeitspakete v1.0
 
 | # | Paket | Anforderungen | Ergebnis |
 |---|---|---|---|
@@ -54,8 +60,8 @@ TUI
 - [ ] 80×24 und Größenänderung
 
 Statisch
-- [ ] `bash -n`, `shellcheck -x` ohne Befund
-- [ ] `qmllint` auf die extrahierten QML-Dateien (Befehl `dump-qml DIR` als Hilfsbefehl für Entwickler)
+- [x] `bash -n`, `shellcheck -x` ohne Befund
+- [x] `qmllint` auf die installierten QML-Dateien (`pyside6-qmllint -I tests/qml/mocks …` im Build-Verzeichnis)
 
 ## Offene Fragen
 
@@ -63,5 +69,12 @@ Statisch
 |---|---|---|
 | 1 | Produktname bzw. Dateiname: `kwin-swipe-gesture.sh`? Die Plugin-ID bleibt `appkarussell` wegen der Kompatibilität. | ja |
 | 2 | Wie sieht das docpipe-Menü aus (Screenshot)? | Entwurf in `CLI-TUI.md` |
-| 3 | F1: Ist die doppelte Auslösung mit KWins Arbeitsflächengeste akzeptabel, wenn `doctor` und die TUI warnen? Oder soll die Standardgeste für Aktivitäten eine andere sein (z. B. 4 Finger hoch/runter)? | Warnen, Voreinstellung bleibt 4 Finger horizontal |
+| 3 | F1: Ist die doppelte Auslösung mit KWins Arbeitsflächengeste akzeptabel, wenn `doctor` und die TUI warnen? Oder soll die Standardgeste für Aktivitäten eine andere sein? Hinweis: 4 Finger hoch/runter belegt KWins Übersicht. | Warnen, Voreinstellung bleibt 4 Finger horizontal |
 | 4 | Darstellung global oder pro Geste? | global, die View pro Geste |
+| 5 | Sollen Titel bei Bildschirmfreigabe ausgeblendet werden (S-07)? | nein |
+
+## Ideen nach v1.0
+
+- Quelle `desktops` (G-06), Pinch-Gesten (G-07)
+- Darstellung pro Geste statt global
+- `completion bash` (C-11), direkte Zahleneingabe mit `e` in der TUI (T-08, derzeit über ⏎)

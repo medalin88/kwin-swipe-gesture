@@ -37,3 +37,34 @@
 5. Temporäre Dateien mit `mktemp -d` im Zielverzeichnis, Aufräumen per `trap`.
 6. Paket atomar ersetzen (Temp-Verzeichnis + `mv`). Rechte `umask 022`, Dateien `0644`.
 7. Am Ende von v1 ein erneutes Audit mit Ergebnis in diesem Dokument (D-03).
+
+## Audit v1.0.0 (2026-12-01)
+
+Geprüft: `kwin-swipe-gesture.sh` (Shell und eingebettetes QML), statisch und mit den Tests in
+`tests/`. Werkzeuge: `shellcheck 0.11` ohne Befund, `qmllint` (Qt 6.12) ohne Fehler (nur
+Typ-Hinweise zu `var`-Eigenschaften), manuelle Durchsicht nach den Regeln oben.
+
+| ID | Ergebnis | Nachweis |
+|---|---|---|
+| S-01 | **behoben.** Titel nur als `Text.PlainText` (eine Stelle, `Overlay.qml`). Vorschaukarten zeigen keinen Text. | QML-Test: Titel `<b>GIMP</b><img src=…>` erscheint wörtlich (`docs/img/custom-nowrap.png`) |
+| S-02 | **behoben.** Abbruch bei `EUID == 0` vor jedem Befehl außer `--help`/`--version` | CLI-Test (als root: Exit 2) |
+| S-03 | **behoben.** Nur Schlüssel aus dem Register und von bestehenden Gesten. Werte nach Typ, Bereich und Auswahl geprüft, Gesten-IDs nach Muster. | CLI-Test |
+| S-04 | **behoben.** `safe_remove_dir`: Symlinks werden nur entfernt, gelöscht wird nur ein eigenes Verzeichnis | Code-Review |
+| S-05 | beibehalten: kein `eval`, kein `source`, keine Downloads, alle Heredocs gequotet | `grep`, Code-Review |
+| S-06 | unverändert sicher (KWin filtert Gesten auf dem Sperrbildschirm) | KWin-Quellcode |
+| S-07 | offen (info): Titel sind bei Bildschirmfreigabe sichtbar. Möglich wäre eine Option über `Workspace.screenCaptureActive`. | – |
+
+Neu in v1 und geprüft:
+
+| ID | Thema | Bewertung |
+|---|---|---|
+| S-08 | `main.qml` lädt `build-<BuildId>/Main.qml`. Ein manipuliertes `BuildId` hätte eine Datei außerhalb des Pakets laden können. | **behoben:** Muster `^[0-9][0-9.-]*$`, ohne `/`. Eine Grenze zwischen Rechten gibt es ohnehin nicht, wer `kwinrc` schreiben kann, kann auch Skripte installieren. |
+| S-09 | Quellen- und View-Dateien werden per URL aus Konfigurationswerten geladen | Werte sind Auswahlwerte, in `Config.qml` gegen `defaults.js` geprüft |
+| S-10 | Aktivitäts-Icons von D-Bus an `Kirigami.Icon` (würde URLs laden) | **behoben:** nur Icon-Namen oder lokale absolute Pfade (`safeIcon`) |
+| S-11 | `doctor` gibt Journal-Zeilen aus, die fremden Text enthalten können (Terminal-Escapes) | **behoben:** Steuerzeichen werden vor der Ausgabe entfernt |
+| S-12 | TUI führt Menüaktionen aus Daten aus | Aktionen stammen nur aus der konstanten Tabelle `TUI_MAIN_MENU`. Argumente sind Abschnittsnamen oder geprüfte Gesten-IDs, ohne `eval`. |
+| S-13 | Paketinstallation | `mktemp -d` im Zielverzeichnis, `umask 022`, Austausch per `mv`, Aufräumen per `trap` auch bei Abbruch |
+| S-14 | `XDG_DATA_HOME` relativ | wird gemäß XDG-Spezifikation ignoriert |
+| S-15 | `printf`-Formate | Formate nur aus den eigenen Textarrays, Benutzerdaten immer als Argument (`%s`) |
+
+Ergebnis: keine offenen Befunde mit Schweregrad niedrig oder höher. S-07 bleibt als Hinweis.

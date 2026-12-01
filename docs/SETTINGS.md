@@ -1,6 +1,6 @@
 # Einstellungen (Spezifikation v1)
 
-Alle Einstellungen stehen in `~/.config/kwinrc`, Gruppe `[Script-appkarussell]`.
+Stand: umgesetzt in v1.0.0. Alle Einstellungen stehen in `~/.config/kwinrc`, Gruppe `[Script-appkarussell]`.
 Das Shell-Skript enthält dafür **ein einziges Register** (siehe `ARCHITECTURE.md`).
 Aus diesem Register entstehen Prüfung, `--help`, `help KEY`, die TUI und die Standardwerte.
 Eine neue Einstellung bekommt also genau einen Registereintrag und eine Stelle im QML,
@@ -28,7 +28,7 @@ die sie liest.
 ### Darstellung
 | Schlüssel | Typ | Standard | Bereich | Bedeutung |
 |---|---|---|---|---|
-| `IconSize` | int | `0` | `0`, `32–256` px | Grundgröße der Icons. `0` = 6,5 % der Bildschirmhöhe, begrenzt auf 56–88 px (Verhalten von v0.5). |
+| `IconSize` | int | `0` | `0–256` px | Grundgröße der Icons. `0` = 6,5 % der Bildschirmhöhe, begrenzt auf 56–88 px (Verhalten von v0.5). Werte unter 16 gelten als 16. |
 | `FocusScale` | int | `145` | `100–250` % | Vergrößerung des ausgewählten Elements |
 | `Spacing` | int | `150` | `100–300` % der Icongröße | Abstand der Elemente im Karussell |
 | `VisibleItems` | int | `9` | `3–15` | Bis zu dieser Anzahl erscheint jedes Fenster genau einmal. Darüber läuft das Band endlos. |
@@ -95,7 +95,7 @@ geben. Das Skript lehnt Dubletten ab. Zum Konflikt mit KWins eingebauten Gesten 
 | `Invert` | `windows.Invert` |
 
 Die Übernahme läuft einmal bei `install`/`update`, wenn `ConfigVersion` fehlt. Danach werden
-die alten Schlüssel gelöscht.
+die alten Schlüssel gelöscht. Ungültige alte Werte werden verworfen (Standard gilt).
 
 ## Hilfetext je Einstellung
 

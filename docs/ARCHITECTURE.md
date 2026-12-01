@@ -1,4 +1,6 @@
-# Architektur v1 (Zielbild)
+# Architektur v1
+
+Stand: umgesetzt in v1.0.0. Abweichungen vom ersten Entwurf sind im Text markiert (**v1.0.0:**).
 
 Eine Datei, `kwin-swipe-gesture.sh`, in klar getrennten Abschnitten. Jeder Abschnitt ist
 ein Modul mit festem Präfix. Module rufen nur Funktionen der Module **über** sich auf, außer
@@ -7,18 +9,20 @@ ein Modul mit festem Präfix. Module rufen nur Funktionen der Module **über** s
 ```text
 kwin-swipe-gesture.sh
 ├─ 1  Kopf            Shebang, Lizenz, Entwickler, set -euo pipefail, readonly Konstanten
-├─ 2  i18n            msg KEY [args]   – Texte DE/EN, Fallback EN
-├─ 3  term            Farben, Ausgabe (info/warn/die), tty-Erkennung
-├─ 4  registry        Einstellungs-, View-, Quellen-Register (nur Daten)
-├─ 5  config          cfg_get/cfg_set/cfg_reset/cfg_validate, Migration
-├─ 6  gestures        gesture_add/remove/enable/list, Konfliktprüfung
-├─ 7  kwin            kwin_is_loaded/kwin_reload/kwin_enable … (busctl)
-├─ 8  env             require_environment, doctor
-├─ 9  package         package_write: metadata.json, main.qml (Lader), build-<id>/*.qml
-├─ 10 qml             Heredoc-Funktionen, je eine pro QML-Datei
-├─ 11 cli             Parser, Befehle, Hilfe
-├─ 12 tui             Bildschirm, Tasten, Menüs
-└─ 13 main            main "$@"
+├─ 2  registry        SETTINGS, GESTURE_PRESETS, GESTURE_FIELDS (nur Daten)
+├─ 3  i18n            MSG_EN/MSG_DE, msg KEY [args], lang_resolve
+├─ 4  term            Farben, say/mark_*/die, UTF-8-Sicherung
+├─ 5  registry access registry_field, registry_keys, setting_default, setting_expectation
+├─ 6  validation      value_valid, in_range, to_milli, key_known
+├─ 7  config          cfg_read/write/delete/get/set/reset, cfg_migrate, cfg_purge
+├─ 8  gestures        gesture_add/remove/…, Dublettenprüfung, eingebaute Konflikte
+├─ 9  kwin            kwin_call, kwin_reload, kwin_plugin_*, kwin_desktop_grid (busctl)
+├─ 10 env             Benutzer, Programme, Wayland, package_installed
+├─ 11 package         package_install (atomar), legacy_remove, config_apply
+├─ 12 commands        cmd_* für jeden CLI-Befehl, list_*, help_setting
+├─ 13 tui             tui_loop (generisch), Screens, Tasten, Zeichnen
+├─ 14 qml             eine Funktion pro QML-Datei, QML_FILES, qml_defaults_js
+└─ 15 main            app_cleanup, init_language, dispatch, main
 ```
 
 ## Shell-Module
@@ -46,20 +50,23 @@ readonly LEGACY_IDS=(threefingerappswitch threefingerswitcher threefingercarouse
 ### 4 registry (nur Daten)
 Ein Eintrag pro Einstellung in einem Array mit `|`-getrennten Feldern:
 ```bash
-#        key              type  default    constraint          section
+# key | type | default | constraint | step | unit | section
 SETTINGS=(
-  "GlowStrength       |int  |100       |0..100              |appearance"
-  "GlowColor          |color|highlight |                    |appearance"
-  "Placement          |enum |center    |center,top,bottom   |appearance"
-  "*.Fingers          |int  |3         |3..5                |gesture"
+  "GlowStrength|int|100|0..100|5|%|appearance"
+  "GlowColor|color|highlight||||appearance"
+  "Placement|enum|center|center,top,bottom|||appearance"
+  "*.Fingers|int|3|3..5|1||gesture"
   …
 )
 ```
 - `*.` kennzeichnet Gesten-Schlüssel. Standards je Voreinstellung stehen in `GESTURE_PRESETS`.
 - Kurz- und Langtext kommen aus i18n (`setting.<key>.short` / `.long`). So bleiben Daten und
   Text getrennt.
-- `VIEWS=(iconcarousel largeicons thumbnailgrid coverswitch flipswitch)` und
-  `SOURCES=(windows activities)` ebenso, jeweils mit i18n-Beschreibung.
+- **v1.0.0:** Views und Quellen sind die Auswahl von `*.View` bzw. `*.Source` im Register
+  (keine eigenen Listen). Beschreibungen: `desc.<id>`, Anzeigenamen: `choice.<id>`.
+- `step` und `unit` steuern die TUI (←/→) und die Anzeige.
+- **v1.0.0:** Das Register wird beim Installieren als `defaults.js` ins QML-Paket geschrieben.
+  So kennt das QML dieselben Standards und Bereiche, ohne sie zu duplizieren.
 - Zugriff nur über `registry_field KEY FIELD`, `registry_keys [SECTION]`. Kein anderes Modul
   parst das Format selbst.
 
@@ -97,8 +104,10 @@ Plugin-Schalter über `kwriteconfig6 --group Plugins --key "${PLUGIN_ID}Enabled"
   ```
   Der Installer legt jeden Build unter `contents/ui/build-<APP_VERSION>-<Zeitstempel>/` ab,
   setzt `BuildId` und löscht ältere Builds. Die neue URL umgeht den QML-Cache von KWin (F2).
-  **Zu verifizieren:** Ob `KWin.readConfig` im Kontext des Laders verfügbar ist. Sonst als
-  `property` an der Wurzel lesen und durchreichen.
+  `KWin` ist eine Context-Property des Skript-Kontexts (`DeclarativeScript`, `scripting.cpp`)
+  und damit auch in den per Loader geladenen Dateien sichtbar. Per Quellcode geprüft, auf
+  echter Hardware noch zu bestätigen. Der Lader prüft `BuildId` gegen `^[0-9][0-9.-]*$`, damit
+  der Pfad im Paket bleibt.
 
 ### 10 qml
 Eine Shell-Funktion pro QML-Datei, z. B. `qml_controller() { cat <<'EOF' … EOF }`. Alle
@@ -108,40 +117,54 @@ kommen über `KWin.readConfig` herein.
 ## QML-Struktur (`build-<id>/`)
 
 ```text
-Main.qml               Wurzel: Config lesen, pro aktiver Geste eine Switcher-Instanz
-Config.qml             liest alle Schlüssel, prüft und begrenzt sie, rechnet % → Faktor
-Switcher.qml           eine Geste = GestureInput + Source + Controller + Overlay(View)
-GestureInput.qml       zwei SwipeGestureHandler (beide Richtungen einer Achse) → onMove(dx), onRelease()
+Main.qml               Wurzel: Config, Instantiator mit einem Switcher pro aktiver Geste
+Config.qml             liest alle Schlüssel, prüft gegen defaults.js, rechnet % → Faktor
+defaults.js            generiert aus dem Register (Typen, Bereiche, Standards, Presets)
+common.js              reine Hilfsfunktionen (Index, Icon/Titel, Randausblendung)
+Switcher.qml           eine Geste: ist selbst das Overlay-Fenster (siehe unten) + GestureInput
+                       + Controller + Loader für die Quelle
+GestureInput.qml       zwei SwipeGestureHandler (beide Richtungen einer Achse) → moved(travel), released()
 Controller.qml         Positionslogik aus v0.5: Tempo, Rand-Autoscroll, Einrasten, Loslassen-Erkennung
-Overlay.qml            Window (wie v0.5) mit Hintergrund, Ein-/Ausblenden, Platzierung
-sources/WindowSource.qml
-sources/ActivitySource.qml
-views/IconCarousel.qml
-views/LargeIcons.qml
-views/ThumbnailGrid.qml
-views/CoverSwitch.qml
-views/FlipSwitch.qml
+Overlay.qml            Window (wie v0.5): Hintergrund, Ein-/Ausblenden, Platzierung, View-Loader, Titel
+sources/windows.qml
+sources/activities.qml
+views/iconcarousel.qml
+views/largeicons.qml
+views/thumbnailgrid.qml
+views/coverswitch.qml
+views/flipswitch.qml
 views/parts/Glow.qml   der Glow aus v0.5, parametrisiert (Stärke, Größe, Farbe)
-views/parts/Caption.qml  Text mit textFormat: Text.PlainText
+views/parts/Card.qml   Live-Vorschau oder Icon, für die Vorschau-Views
 ```
+
+**v1.0.0:** Quellen und Views heißen klein wie ihre ID und werden per URL geladen
+(`"views/" + id + ".qml"`). Eine neue View ist deshalb eine neue Datei plus Registereintrag.
+Der Titel liegt zentral im Overlay (`textFormat: Text.PlainText`), eine eigene Caption-Datei
+gibt es nicht.
+
+**v1.0.0:** `Switcher` hat `Overlay` (ein `Window`) als Wurzel. Ein `Window`, das innerhalb
+eines `Item` deklariert ist, bettet Qt 6 in dieses Item ein, und es erscheint nie. Gefunden
+wurde das im QML-Test (`tests/qml`).
 
 ### Verträge
 
 ```text
 Source {
-  property var items          // [{ key, caption, icon, window }]
-  function refresh()          // beim Start einer Geste
-  function activate(item)
-  signal invalidated()        // z. B. Fenster geschlossen, Aktivität gewechselt → Controller bricht ab
+  property string scope
+  readonly property int minimumCount  // weniger Elemente → kein Overlay
+  property int startIndex             // Startelement (Aktivitäten: die aktuelle)
+  property var items                  // [{ key, caption, icon, window }]
+  function refresh()                  // beim Start einer Geste
+  function activate(index)
+  signal invalidated()                // z. B. andere Arbeitsfläche → Controller bricht ab
+  signal itemRemoved(int index)       // Auswahl bleibt auf demselben Element
 }
 
 View {                        // reine Darstellung
-  property var items
-  property real position      // gerastete Position, 0 = items[0]
-  property bool wrap
-  property QtObject theme     // Config-Ausschnitt Darstellung
-  property rect screenRect
-  readonly property int currentIndex
+  required property QtObject host
+  // host.items, host.position (gerastet), host.currentIndex, host.wrap,
+  // host.appearance, host.screenRect – alles nur lesen
+  implicitWidth / implicitHeight
 }
 
 Controller {
@@ -157,9 +180,10 @@ Controller {
 
 `Switcher` verdrahtet die Teile:
 ```text
-GestureInput.moved(dx) ─► Controller.move(dx) ─► View.position
-GestureInput.released()─► Controller.release() ─► finished(i) ─► Source.activate(items[i])
-Source.invalidated()   ─► Controller.abort()
+GestureInput.moved(travel) ─► Controller.move(travel) ─► Overlay.position ─► View
+GestureInput.released()    ─► Controller.release() ─► finished(i) ─► Source.activate(i)
+Source.invalidated()       ─► Controller.abort()
+Source.itemRemoved(i)      ─► Controller.removeAt(i)
 ```
 
 Die Views werden über `Loader { source: "views/" + viewFileName + ".qml" }` gewählt. Eine
@@ -170,6 +194,11 @@ neue View ist eine neue Datei, ein Eintrag in `VIEWS` und zwei Texte.
 `fingerCount` oder `direction` wirken **nicht** mehr (siehe `KWIN-API-NOTES.md`).
 Deshalb erzeugt `Main.qml` die Switcher mit `Instantiator`/`Repeater` aus der gelesenen
 Gestenliste. Jede Konfigurationsänderung lädt das Skript neu (`kwin_reload`).
+
+## Tests
+
+Siehe `tests/README.md`: CLI gegen Testdoubles, QML offscreen gegen Mocks mit Screenshots,
+TUI im Pseudo-Terminal.
 
 ## Fehlerbehandlung
 

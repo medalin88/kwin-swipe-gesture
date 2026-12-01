@@ -1,5 +1,8 @@
 # Anforderungen v1.0
 
+Stand: alle **Muss**-Anforderungen sind in v1.0.0 umgesetzt (Ausnahmen und Nachweise in
+`ROADMAP.md`).
+
 Zusammengetragen aus den Wünschen des Auftraggebers (Enkiedu Development, 2026-12-01).
 Jede Anforderung hat eine ID, auf die Commits, Tests und der Changelog verweisen.
 **Muss** = Teil von v1.0, **Soll** = v1.x, **Kann** = Idee.
@@ -67,7 +70,7 @@ Details und Textentwürfe: `CLI-TUI.md`.
 | ID | Prio | Quelle | Elemente | Aktivieren |
 |---|---|---|---|---|
 | Q-01 | Muss | `windows` | Fenster wie Alt+Tab: zuletzt benutzt zuerst, aktuelle Aktivität, Arbeitsfläche je nach `Scope` | `Workspace.activeWindow = w` |
-| Q-02 | Muss | `activities` | `Workspace.activities` (IDs). Namen und Icons per `DBusCall` an `org.kde.ActivityManager` (`/ActivityManager/Activities`, `ActivityName`, `ActivityIcon`). Reihenfolge: aktuelle zuerst, dann in der Reihenfolge von KWin. | `Workspace.currentActivity = id` |
+| Q-02 | Muss | `activities` | `Workspace.activities` (IDs). Namen und Icons per `DBusCall` an `org.kde.ActivityManager` (`/ActivityManager/Activities`, `ActivityName`, `ActivityIcon`). Reihenfolge wie in KWin, Start auf der aktuellen Aktivität (so bleibt die Reihenfolge fest). | `Workspace.currentActivity = id` |
 | Q-03 | Soll | `desktops` | `Workspace.desktops` | `Workspace.currentDesktop = d` |
 
 Jede Quelle liefert eine einheitliche Liste von Elementen `{ key, caption, icon, window|null }`

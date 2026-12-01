@@ -23,8 +23,9 @@ ergänzen.
 - Eingebaute Gesten (`src/virtualdesktops.cpp:811-828`):
   Touchpad 3 und 4 Finger links/rechts = Arbeitsfläche wechseln (nur wenn das Raster
   breiter als 1 ist), Touchpad 3 Finger hoch/runter = Arbeitsfläche in der Reihe (nur bei
-  mehreren Zeilen), Touchscreen 3 Finger links/rechts = Arbeitsfläche. Die Übersicht hat
-  eigene Gesten (`src/plugins/overview`), dort Fingerzahl und Richtung prüfen.
+  mehreren Zeilen), Touchscreen 3 Finger links/rechts = Arbeitsfläche.
+- Übersicht (`src/plugins/overview/overvieweffect.cpp:36-46`): Touchpad 4 Finger hoch
+  (Übersicht) und runter (Raster), Touchscreen 3 Finger hoch/runter.
 - Sperrbildschirm: `LockScreenFilter` steht vor `GlobalShortcutFilter` und fängt
   Swipe-Events ab (`src/input.cpp`).
 
@@ -54,3 +55,16 @@ ergänzen.
   `org.kde.KWin.reconfigure`. Dabei werden aktivierte, noch nicht geladene Skripte geladen.
 - D-Bus: `/Scripting org.kde.kwin.Scripting` mit `isScriptLoaded(s)`, `unloadScript(s)`,
   `loadScript`, `loadDeclarativeScript`, `start`.
+
+## Qt-Verhalten, das das Skript betrifft
+
+- Ein `Window`, das als Kind eines `Item` deklariert ist, wird in Qt 6 in dieses Item
+  eingebettet. Hat das Item kein Fenster, wird das `Window` nie sichtbar. Overlay-Fenster
+  müssen deshalb Wurzel einer Komponente sein oder von einem `Instantiator` erzeugt werden.
+  Nachgestellt mit Qt 6.12 (PySide6) im QML-Test.
+- `Text` hat standardmäßig `textFormat: Text.AutoText` und rendert damit HTML in fremden
+  Titeln. Immer `Text.PlainText` setzen.
+- `Kirigami.Icon` lädt auch URLs. Fremde Icon-Namen deshalb vorher prüfen (siehe
+  `sources/activities.qml`, `safeIcon`).
+- `Workspace.screenCaptureActive` existiert (`workspace_wrapper.h:163`). Es könnte künftig
+  Titel bei Bildschirmfreigabe ausblenden (S-07).
