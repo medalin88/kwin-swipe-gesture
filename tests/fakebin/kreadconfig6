@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Test double: stores kwinrc entries as "group<TAB>key<TAB>value" lines under $FAKE_ROOT/cfg.
+file='' group='' key='' default=''
+while (($#)); do case $1 in --file) file=$2; shift 2;; --group) group=$2; shift 2;; --key) key=$2; shift 2;; --default) default=$2; shift 2;; --type) shift 2;; *) shift;; esac; done
+db="$FAKE_ROOT/cfg/$file"
+line=$(grep -F -- "$(printf '%s\t%s\t' "$group" "$key")" "$db" 2>/dev/null | head -n1)
+if [[ -n $line ]]; then printf '%s\n' "${line#*$'\t'*$'\t'}"; else printf '%s\n' "$default"; fi

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Test double for the KWin D-Bus calls the script makes; state lives under $FAKE_ROOT/loaded.
+[[ -n ${FAKE_NO_KWIN:-} ]] && { echo "Failed to connect" >&2; exit 1; }
+shift # --user
+cmd=$1; shift
+mkdir -p "$FAKE_ROOT/loaded"
+if [[ $cmd == get-property ]]; then case $4 in count) echo "u ${FAKE_DESKTOPS:-1}";; rows) echo "u 1";; esac; exit 0; fi
+case "$4" in
+  isScriptLoaded) [[ -e $FAKE_ROOT/loaded/$6 ]] && echo "b true" || echo "b false";;
+  unloadScript) rm -f "$FAKE_ROOT/loaded/$6"; echo "b true";;
+  reconfigure)
+    for d in "$XDG_DATA_HOME"/kwin/scripts/*/; do id=$(basename "$d")
+      [[ $(kreadconfig6 --file kwinrc --group Plugins --key "${id}Enabled" --default false) == true ]] && touch "$FAKE_ROOT/loaded/$id"; done;;
+esac

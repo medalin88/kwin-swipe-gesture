@@ -1,0 +1,7 @@
+module org.kde.kwin
+singleton Workspace 3.0 Workspace.qml
+singleton GestureBus 3.0 GestureBus.qml
+SwipeGestureHandler 3.0 SwipeGestureHandler.qml
+WindowThumbnail 3.0 WindowThumbnail.qml
+DBusCall 3.0 DBusCall.qml
+MockWindow 3.0 MockWindow.qml

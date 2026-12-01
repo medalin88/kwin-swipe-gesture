@@ -1,0 +1,3 @@
+module org.kde.kirigami
+singleton Theme 2.0 Theme.qml
+Icon 2.0 Icon.qml
